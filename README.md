@@ -81,7 +81,8 @@ Run each step only if the one before it succeeded. Login files are backed up to
   matching `ipu-bridge.c`; until then face unlock stops working and the password is used.
 - Waking from sleep is not tested.
 - Glasses need their own enrolled view (`sudo howdy add`).
-- Howdy shows "Failure, unknown error 15" when the open-eyes check refuses.
+- When the open-eyes check refuses, the prompt says so if `6-stranger-message.sh` is on. Howdy's own log
+  calls it "general abort". To change the text, put your own in `/etc/howdy-ir/eyes-message.txt`.
 - Phones with face unlock send infrared too, which can briefly brighten the picture.
 
 ## Credits and licence

@@ -33,7 +33,7 @@ ADJUST_FRAMES = 6       # read after an exposure change; the last one is used
 FRAME_TIMEOUT = 2.0     # seconds without a frame before giving up
 LOCK_TIMEOUT = 1.0      # seconds to wait for another user of this adapter
 CSI, CAPTURE = "Intel IPU6 CSI2 1", "Intel IPU6 ISYS Capture 8"
-STRANGER = "/run/howdy-ir/stranger"  # written when a scan saw only faces that clearly do not match
+NOTES = "/run/howdy-ir"  # why a scan failed, for the login message script
 STRANGER_SCORE = 4.5    # Howdy score (lower is closer); between the login limit and this, stay silent
 ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 
@@ -62,14 +62,33 @@ def set_light(level):
 		led.write(str(level))
 
 
+def clear_notes():
+	for name in ("stranger", "eyes"):
+		try:
+			os.unlink(os.path.join(NOTES, name))
+		except OSError:
+			pass
+
+
+def leave_note(name, text):
+	"""Only root can write here, but anyone may read: with sudo, the message script runs as the user"""
+	try:
+		os.makedirs(NOTES, exist_ok=True)
+		os.chmod(NOTES, 0o755)
+		path = os.path.join(NOTES, name)
+		with open(path, "w") as note:
+			note.write(text)
+		os.chmod(path, 0o644)
+	except OSError:
+		pass	# only the message is lost, the scan result stays the same
+
+
 def note_stranger():
 	"""At the end of a login scan, leave a note if a face was seen that clearly is not the user"""
 	scan = sys.modules["__main__"]	# Howdy's compare.py; its best score stays 10 if no face was measured
 	score = 10 * float(getattr(scan, "lowest_certainty", 10))
 	if os.geteuid() == 0 and STRANGER_SCORE <= score < 100:
-		os.makedirs(os.path.dirname(STRANGER), mode=0o700, exist_ok=True)
-		with open(STRANGER, "w") as note:
-			note.write("%.2f" % score)
+		leave_note("stranger", "%.2f" % score)
 
 
 class InfraredReader:
@@ -202,10 +221,7 @@ class VideoCapture(UpstreamVideoCapture):
 	def __init__(self, config):
 		self.internal = None
 		if hasattr(sys.modules["__main__"], "lowest_certainty"):
-			try:
-				os.unlink(STRANGER)
-			except OSError:
-				pass
+			clear_notes()
 			atexit.register(note_stranger)
 		self.camera = find_camera()
 		if self.camera is not None:

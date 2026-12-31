@@ -14,6 +14,7 @@ import numpy as np
 from rubberstamps import RubberStamp
 
 MODEL = "/etc/howdy-ir/eye-model.npz"
+ABORT = 12			# Howdy result that refuses without showing "Unknown error" on screen
 W, H, SPAN = 96, 64, 2.2	# eye picture; its width is 2.2 x the distance between the eye corners
 OPEN, IN_A_ROW = 0.7, 3		# score needed, and how many frames in a row
 
@@ -94,11 +95,19 @@ class eyes_open(RubberStamp):
 		pass
 
 	def run(self):
+		reason = "closed"
 		try:
-			return self.check() is True
+			if self.check() is True:
+				return True
 		except Exception as error:
 			print("Eye check failed: %s" % error)
-			return False
+			reason = "error"
+		try:	# imported here because Howdy skips a check that fails to load, which would let closed eyes in
+			from recorders.video_capture import leave_note
+			leave_note("eyes", reason)
+		except Exception:
+			pass	# only the message is lost, the refusal below still happens
+		sys.exit(ABORT)
 
 	def check(self):
 		scan = sys.modules["__main__"]	# Howdy's compare.py

@@ -1,9 +1,16 @@
 #!/bin/sh
-# Called by PAM after a failed face scan. Prints the message only if that scan saw someone else.
-PATH=/usr/bin:/bin; note=/run/howdy-ir/stranger
-[ -n "$(find "$note" -newermt '-20 seconds' 2>/dev/null)" ] && {
-  logger -t howdy-ir "unknown face at ${PAM_SERVICE:-?}, score $(cat "$note")"
-  head -c 200 /etc/howdy-ir/message.txt
-}
-rm -f "$note"
+# Called by PAM after a failed face scan. Says why, if that scan saw someone else or closed eyes.
+# With sudo this runs as the user, so it only reads; the next scan clears the notes.
+exec 2>/dev/null	# PAM would show errors to the person logging in
+PATH=/usr/bin:/bin; run=/run/howdy-ir; etc=/etc/howdy-ir
+fresh() { [ -n "$(find "$run/$1" -newermt '-20 seconds' 2>/dev/null)" ]; }
+say() { if [ -s "$etc/$1" ]; then head -c 200 "$etc/$1"; else echo "$2"; fi; }
+if fresh eyes; then
+  why=$(cat "$run/eyes"); logger -t howdy-ir "eye check refused at ${PAM_SERVICE:-?}: $why"
+  if [ "$why" = error ]; then echo "The eye check isn't working. Use your password."
+  else say eyes-message.txt "Open your eyes and look at the camera"; fi
+elif fresh stranger; then
+  logger -t howdy-ir "unknown face at ${PAM_SERVICE:-?}, score $(cat "$run/stranger")"
+  say message.txt "Face not recognised"
+fi
 exit 0

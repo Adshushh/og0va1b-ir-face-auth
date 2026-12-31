@@ -20,7 +20,9 @@ new=$(mktemp /etc/howdy/.config.XXXXXX); trap 'rm -f "$new"' EXIT
 if [ "${1:-}" = off ]; then edit off > "$new"; chmod --reference=$c "$new"; mv "$new" $c; rm -f $stamp; echo "The eye check is OFF. Closed eyes can unlock again."; exit 0; fi
 [ -s "$here/../photos/eye-model.npz" ] || { echo "No eye model yet."; exit 1; }
 install -d -m 755 /etc/howdy-ir; install -m 600 "$here/../photos/eye-model.npz" /etc/howdy-ir/eye-model.npz
+install -m 644 "$here/video_capture.py" /lib/security/howdy/recorders/video_capture.py
 install -m 644 "$here/eyes_open.py" $stamp
+install -d -m 755 /usr/local/libexec/howdy-ir; install -m 755 "$here/stranger-message" /usr/local/libexec/howdy-ir/stranger-message
 env -i /usr/bin/python3 -c "import sys; sys.path.insert(0,'/lib/security/howdy'); from rubberstamps import eyes_open; eyes_open.EyeModel()"
 [ -e /var/backups/howdy-ir/config.ini.before-eyes ] || cp -a $c /var/backups/howdy-ir/config.ini.before-eyes
 edit on > "$new"; chmod --reference=$c "$new"; mv "$new" $c

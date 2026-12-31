@@ -1,0 +1,11 @@
+#!/bin/sh
+# Exit 0 only if PAM_USER is already logged in at this computer and that session is locked.
+# Called by PAM before face unlock, so a fresh login (after a restart) always needs the password.
+PATH=/usr/bin:/bin
+[ -n "$PAM_USER" ] || exit 1
+for s in $(loginctl list-sessions --no-legend | while read -r id rest; do echo "$id"; done); do
+  p=$(loginctl show-session "$s" -p Name -p Class -p Seat -p Remote -p State -p LockedHint 2>/dev/null) || continue
+  has() { printf '%s\n' "$p" | grep -qx "$1"; }
+  has "Name=$PAM_USER" && has Class=user && has Seat=seat0 && has Remote=no && has LockedHint=yes && ! has State=closing && exit 0
+done
+exit 1

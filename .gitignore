@@ -1,0 +1,15 @@
+# Face pictures and face data: never commit these
+photos/
+*.png
+*.jpg
+*.dat
+# Build output
+__pycache__/
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+.tmp_versions/
+Module.symvers
+modules.order

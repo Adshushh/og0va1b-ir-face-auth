@@ -10,6 +10,7 @@ import os
 import re
 import select
 import subprocess
+import sys
 import time
 
 import cv2
@@ -32,6 +33,8 @@ ADJUST_FRAMES = 6       # read after an exposure change; the last one is used
 FRAME_TIMEOUT = 2.0     # seconds without a frame before giving up
 LOCK_TIMEOUT = 1.0      # seconds to wait for another user of this adapter
 CSI, CAPTURE = "Intel IPU6 CSI2 1", "Intel IPU6 ISYS Capture 8"
+STRANGER = "/run/howdy-ir/stranger"  # written when a scan saw only faces that clearly do not match
+STRANGER_SCORE = 4.5    # Howdy score (lower is closer); between the login limit and this, stay silent
 ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 
 
@@ -57,6 +60,16 @@ def find_camera():
 def set_light(level):
 	with open(LIGHT, "w") as led:
 		led.write(str(level))
+
+
+def note_stranger():
+	"""At the end of a login scan, leave a note if a face was seen that clearly is not the user"""
+	scan = sys.modules["__main__"]	# Howdy's compare.py; its best score stays 10 if no face was measured
+	score = 10 * float(getattr(scan, "lowest_certainty", 10))
+	if os.geteuid() == 0 and STRANGER_SCORE <= score < 100:
+		os.makedirs(os.path.dirname(STRANGER), mode=0o700, exist_ok=True)
+		with open(STRANGER, "w") as note:
+			note.write("%.2f" % score)
 
 
 class InfraredReader:
@@ -188,6 +201,12 @@ class InfraredReader:
 class VideoCapture(UpstreamVideoCapture):
 	def __init__(self, config):
 		self.internal = None
+		if hasattr(sys.modules["__main__"], "lowest_certainty"):
+			try:
+				os.unlink(STRANGER)
+			except OSError:
+				pass
+			atexit.register(note_stranger)
 		self.camera = find_camera()
 		if self.camera is not None:
 			# Upstream only checks that this path exists

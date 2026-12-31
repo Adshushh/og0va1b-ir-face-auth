@@ -1,0 +1,9 @@
+#!/bin/sh
+# Called by PAM after a failed face scan. Prints the message only if that scan saw someone else.
+PATH=/usr/bin:/bin; note=/run/howdy-ir/stranger
+[ -n "$(find "$note" -newermt '-20 seconds' 2>/dev/null)" ] && {
+  logger -t howdy-ir "unknown face at ${PAM_SERVICE:-?}, score $(cat "$note")"
+  head -c 200 /etc/howdy-ir/message.txt
+}
+rm -f "$note"
+exit 0

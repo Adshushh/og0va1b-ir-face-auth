@@ -13,7 +13,8 @@ anything else: the light driver sets real current levels for this laptop's infra
 |---|---|
 | Lock screen (Super + L) | Face or password |
 | `sudo` | Face or password |
-| After a restart or logout | Password only, on purpose (it also unlocks saved passwords) |
+| After a restart or logout | Password only, or face first if you run `5-enable-login.sh` |
+| Pop-up password windows | Password only: Ubuntu runs them in a sandbox without camera access |
 
 ## Security
 
@@ -23,6 +24,8 @@ This is a convenience and is weaker than a password.
 - While you sit at the laptop, any program that runs `sudo` can be approved by your face.
 - The light's real infrared output has not been measured. The driver limits it to torch mode, about
   60 mA per output, and 8 seconds at a time.
+- With `5-enable-login.sh`, a face the check accepts is enough to log in after a restart or logout.
+  A face login doesn't unlock the saved passwords, so apps may still ask for the password.
 
 ## Install
 
@@ -32,13 +35,15 @@ This is a convenience and is weaker than a password.
     sudo bash howdy/2-enroll.sh           # enroll three views, then five live tests
     sudo bash howdy/3-enable-sudo.sh      # face unlock for sudo
     sudo bash howdy/4-enable-lock.sh      # face unlock for the lock screen
+    sudo bash howdy/5-enable-login.sh     # optional: face first at the login screen and sudo -i too
+    sudo bash howdy/6-stranger-message.sh "Hands off"   # optional: shown when someone else is seen
 
 Run each step only if the one before it succeeded. Login files are backed up to
 `/var/backups/howdy-ir` first.
 
 ## Turn off or remove
 
-    sudo sed -i '/# howdy-ir$/d' /etc/pam.d/gdm-password    # lock screen only
+    sudo sed -i '/# howdy-ir$/d' /etc/pam.d/gdm-password    # lock and login screens
     sudo sed -i '/pam_howdy\.so/d' /etc/pam.d/sudo          # sudo only
     sudo bash howdy/undo.sh                                 # remove Howdy and the face data
     sudo bash undo.sh                                       # remove the drivers, then restart
@@ -52,6 +57,7 @@ Run each step only if the one before it succeeded. Login files are backed up to
 | `dkms/ir-light-lm3643.c` | Face light driver (TI LM3643) |
 | `howdy/video_capture.py` | Howdy adapter: camera setup, light, automatic exposure, camera lock |
 | `howdy/screen-is-locked` | Lets face unlock run only for an already logged-in, locked session |
+| `howdy/stranger-message` | Shows your message if a failed scan saw a face scoring 4.5 or worse, and logs the score |
 | `howdy/diagnose.py` | Measures light, exposure and match scores; `--photo` tests photos. Saves no pictures |
 | `howdy/phone-test.py` | Checks whether another device is sending infrared |
 | `light-photo.sh`, `frame.py` | Take one lit infrared photo, saved to `photos/` (ignored by git) |

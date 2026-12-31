@@ -2,8 +2,10 @@
 # Turns face unlock off and removes Howdy, your face data and its package source.
 set -uo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
-sed -i '/pam_howdy\.so/d' /etc/pam.d/sudo && echo "Face unlock is off for sudo."
+sed -i '/pam_howdy\.so/d' /etc/pam.d/sudo /etc/pam.d/sudo-i && echo "Face unlock is off for sudo."
 bash "$(dirname "$0")/4-disable-lock.sh"
+sed -i '/# howdy-ir$/d' /etc/pam.d/sudo /etc/pam.d/sudo-i
+rm -f /usr/local/libexec/howdy-ir/stranger-message /etc/howdy-ir/message.txt; rmdir /usr/local/libexec/howdy-ir /etc/howdy-ir 2>/dev/null
 rec=/lib/security/howdy/recorders
 rm -f $rec/video_capture.py
 apt-get purge -y howdy

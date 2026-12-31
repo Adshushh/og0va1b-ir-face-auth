@@ -3,6 +3,7 @@ photos/
 *.png
 *.jpg
 *.dat
+*.npz
 # Build output
 __pycache__/
 *.o

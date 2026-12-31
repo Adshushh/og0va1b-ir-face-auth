@@ -6,6 +6,7 @@ sed -i '/pam_howdy\.so/d' /etc/pam.d/sudo /etc/pam.d/sudo-i && echo "Face unlock
 bash "$(dirname "$0")/4-disable-lock.sh"
 sed -i '/# howdy-ir$/d' /etc/pam.d/sudo /etc/pam.d/sudo-i
 rm -f /usr/local/libexec/howdy-ir/stranger-message /etc/howdy-ir/message.txt; rmdir /usr/local/libexec/howdy-ir /etc/howdy-ir 2>/dev/null
+bash "$(dirname "$0")/7-eyes-open.sh" off; rm -f /etc/howdy-ir/eye-model.npz
 rec=/lib/security/howdy/recorders
 rm -f $rec/video_capture.py
 apt-get purge -y howdy

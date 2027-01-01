@@ -18,8 +18,9 @@ ROUNDS = [("open", "", "eyes OPEN, look at the camera"), ("closed", "", "sit nor
 	("open", "test", "GLASSES OFF, eyes OPEN, move your head slowly"), ("closed", "test", "glasses off, head turned slightly" + SHUT)]
 
 def main():
-	owner = pwd.getpwnam(os.environ["SUDO_USER"]); out = os.path.join(here, "..", "photos", "eyes"); os.makedirs(out, mode=0o700, exist_ok=True)
-	os.chown(out, owner.pw_uid, owner.pw_gid); os.chmod(out, 0o700)
+	owner = pwd.getpwnam(os.environ["SUDO_USER"]); out = os.path.join(here, "..", "photos", "eyes")
+	for folder in (os.path.dirname(out), out):	# the parent too: eye-train.py saves the model there without sudo
+		os.makedirs(folder, mode=0o700, exist_ok=True); os.chown(folder, owner.pw_uid, owner.pw_gid); os.chmod(folder, 0o700)
 	print(__doc__); print("%d short rounds. Phone face down. Type s to skip a round (for example, no glasses)." % len(ROUNDS))
 	config = configparser.ConfigParser(); config.read(p.config_file_path())
 	detect = dlib.get_frontal_face_detector(); clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))

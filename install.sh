@@ -2,6 +2,9 @@
 # Installs the infrared camera and light drivers through DKMS for the running kernel.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
+# The light driver's current limits are only right for this laptop's infrared LEDs.
+board=$(cat /sys/class/dmi/id/board_name 2>/dev/null || true)
+[ "$board" = 8A28 ] || { echo "This is board '$board', not the HP ENVY x360 13-bf0xxx (8A28). Nothing installed."; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
 pkg=ir-camera-hp; ver=1.0; src=/usr/src/$pkg-$ver; kver=$(uname -r)
 files="Makefile dkms.conf og0ve1b.c ipu-bridge.c ir-light-lm3643.c"
